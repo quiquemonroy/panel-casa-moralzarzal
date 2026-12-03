@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Casa de Moralzarzal — Panel Financiero y Simulador de Cuotas</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carga de Chart.js para gráficos interactivos con fallback -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" onerror="window._chartLoadError = true;"></script>
+    <!-- Tipografía Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            500: '#16a34a',
+                            600: '#15803d',
+                            700: '#065f46',
+                            900: '#022c22',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos personalizados para sliders y modo impresión */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 9999px;
+            background: #e2e8f0;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #15803d;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(6, 95, 70, 0.35);
+            margin-top: -6px;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+            background: #065f46;
+        }
+        input[type="range"]::-moz-range-track {
+            height: 8px;
+            border-radius: 9999px;
+            background: #e2e8f0;
+        }
+        input[type="range"]::-moz-range-thumb {
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #15803d;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(6, 95, 70, 0.35);
+        }
+        .tab-active {
+            background-color: #065f46;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(6, 95, 70, 0.22);
+        }
+        .tab-inactive {
+            background-color: #ffffff;
+            color: #475569;
+        }
+        .tab-inactive:hover {
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .tab-section {
+                display: block !important;
+                margin-bottom: 2rem !important;
+                break-inside: avoid;
+            }
+            .shadow-sm, .shadow-md, .shadow-lg {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-brand-100 selection:text-brand-900">
+
+    <!-- Notificación flotante (reemplazo seguro de alert) -->
+    <div id="toast-notification" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0 no-print">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <span id="toast-message">Acción completada</span>
+        </div>
+    </div>
+
+    <!-- Barra Superior / Encabezado -->
+    <header class="bg-gradient-to-r from-brand-900 via-brand-700 to-brand-600 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-brand-50 text-xs font-semibold tracking-wide uppercase mb-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-300"></span>
+                        Asociación Cultural · Control de Tesorería Actualizado
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                        Casa de Moralzarzal — Panel Financiero y Simulador de Cuotas
+                    </h1>
+                    <p class="mt-1 text-sm sm:text-base text-brand-100">
+                        Extracto bancario conciliado (20/08/2026 – 03/12/2026) · 48 movimientos auditados (15 nuevos incorporados)
+                    </p>
+                </div>
+
+                <!-- Botones de Acción Rápida -->
+                <div class="flex flex-wrap items-center gap-2.5 no-print">
+                    <button id="btn-export-scenarios" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-brand-700 hover:bg-brand-50 font-semibold text-sm shadow-sm transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                        Exportar Simulación (CSV)
+                    </button>
+                    <button id="btn-print" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-900/50 hover:bg-brand-900/70 text-white border border-white/20 font-semibold text-sm transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/></svg>
+                        Imprimir / Guardar PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+
+        <!-- 1. Tarjetas KPI Superiores -->
+        <section aria-label="Indicadores Clave" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            <!-- KPI 1: Saldo Disponible Actual -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Saldo Disponible (03/12)</p>
+                        <p class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">2.583,75 €</p>
+                    </div>
+                    <span class="p-2.5 rounded-xl bg-brand-50 text-brand-700">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                    </span>
+                </div>
+                <p class="mt-3 text-xs text-slate-500">
+                    Consolidado: <span class="font-semibold text-slate-700">2.388,75 €</span> (+195,00 € pend. 03/12)
+                </p>
+            </div>
+
+            <!-- KPI 2: Ingresos Totales Acumulados -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Ingresos Totales (39 abonos)</p>
+                        <p class="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-700 tabular-nums">2.510,14 €</p>
+                    </div>
+                    <span class="p-2.5 rounded-xl bg-emerald-50 text-emerald-600">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                    </span>
+                </div>
+                <p class="mt-3 text-xs text-slate-500">
+                    Cuotas: <span class="font-semibold text-slate-700">2.306,14 €</span> (91,9 %) · Consumo: <span class="font-semibold text-slate-700">204,00 €</span> (8,1 %)
+                </p>
+            </div>
+
+            <!-- KPI 3: Gastos Totales Acumulados -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Gastos Totales (9 cargos)</p>
+                        <p class="mt-2 text-2xl sm:text-3xl font-extrabold text-rose-700 tabular-nums">-1.941,38 €</p>
+                    </div>
+                    <span class="p-2.5 rounded-xl bg-rose-50 text-rose-600">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/></svg>
+                    </span>
+                </div>
+                <p class="mt-3 text-xs text-slate-500">
+                    1.632 € alquiler + 228 € IRPF + 81,38 € luz (504,35 €/mes)
+                </p>
+            </div>
+
+            <!-- KPI 4: Flujo Neto Acumulado -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Flujo Neto Acumulado</p>
+                        <p class="mt-2 text-2xl sm:text-3xl font-extrabold text-brand-700 tabular-nums">+568,76 €</p>
+                    </div>
+                    <span class="p-2.5 rounded-xl bg-brand-50 text-brand-700">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </span>
+                </div>
+                <p class="mt-3 text-xs text-slate-500">
+                    Saldo inicial (antes 20/08): <span class="font-semibold text-slate-700">2.014,99 €</span>
+                </p>
+            </div>
+        </section>
+
+        <!-- 2. Navegación por Pestañas Interactivas -->
+        <nav aria-label="Secciones del panel" class="flex flex-wrap gap-2 bg-slate-200/70 p-1.5 rounded-2xl no-print">
+            <button type="button" data-tab="simulador" class="tab-btn tab-active flex-1 sm:flex-none px-5 py-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                Simulador de Cuotas
+            </button>
+            <button type="button" data-tab="evolucion" class="tab-btn tab-inactive flex-1 sm:flex-none px-5 py-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                Evolución y Escenarios
+            </button>
+            <button type="button" data-tab="movimientos" class="tab-btn tab-inactive flex-1 sm:flex-none px-5 py-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                Movimientos (48)
+                <span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-emerald-500 text-white">+15</span>
+            </button>
+        </nav>
+
+        <!-- =================================================================== -->
+        <!-- SECCIÓN A: SIMULADOR INTERACTIVO DE CUOTAS Y MASA SOCIAL (WHAT-IF)  -->
+        <!-- =================================================================== -->
+        <section id="tab-simulador" class="tab-section space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Columna Izquierda: Controles Interactivos -->
+                <div class="lg:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-6">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Parámetros de Simulación</h2>
+                            <p class="text-xs text-slate-500">Base actualizada: 13 titulares activos identificados</p>
+                        </div>
+                        <button id="btn-reset-sim" type="button" class="text-xs font-semibold text-brand-700 hover:text-brand-900 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg transition cursor-pointer">
+                            Restaurar base
+                        </button>
+                    </div>
+
+                    <!-- Control 1: Cuota Mensual Unificada -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label for="input-cuota" class="text-sm font-semibold text-slate-700">Cuota mensual unificada</label>
+                            <div class="flex items-center gap-1.5">
+                                <input id="input-cuota" type="number" min="15" max="60" step="1" value="40" class="w-20 text-right font-bold text-brand-700 bg-brand-50 border border-brand-200 rounded-lg px-2.5 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                <span class="text-sm font-semibold text-slate-500">€/mes</span>
+                            </div>
+                        </div>
+                        <input id="slider-cuota" type="range" min="15" max="60" step="1" value="40" class="w-full">
+                        <div class="flex justify-between text-[11px] text-slate-400 font-medium">
+                            <span>15 €</span>
+                            <span>30 €</span>
+                            <span>35 €</span>
+                            <span class="text-brand-700 font-semibold">40 € (Base)</span>
+                            <span>60 €</span>
+                        </div>
+                    </div>
+
+                    <!-- Control 2: Número Total de Socios/as Activos -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <label for="input-socios" class="text-sm font-semibold text-slate-700">Total socios/as activos</label>
+                                <span id="badge-altas" class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-800">Base actual (0 altas)</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <input id="input-socios" type="number" min="5" max="30" step="1" value="13" class="w-20 text-right font-bold text-brand-700 bg-brand-50 border border-brand-200 rounded-lg px-2.5 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                <span class="text-sm font-semibold text-slate-500">pers.</span>
+                            </div>
+                        </div>
+                        <input id="slider-socios" type="range" min="5" max="30" step="1" value="13" class="w-full">
+                        <div class="flex justify-between text-[11px] text-slate-400 font-medium">
+                            <span>5</span>
+                            <span class="text-brand-700 font-semibold">13 (Base actual)</span>
+                            <span>17</span>
+                            <span>24</span>
+                            <span>30</span>
+                        </div>
+                    </div>
+
+                    <!-- Control 3: Ingreso Grupo de Consumo -->
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <label for="input-consumo" class="text-sm font-semibold text-slate-800">Aportación Grupo de Consumo</label>
+                                <p class="text-xs text-slate-500">Media actual: 34,00 €/mes (204,00 € en dos trimestres)</p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <input id="input-consumo" type="number" min="0" max="100" step="0.5" value="34.00" class="w-24 text-right font-bold text-brand-700 bg-white border border-brand-200 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                <span class="text-xs font-semibold text-slate-500">€/mes</span>
+                            </div>
+                        </div>
+                        <input id="slider-consumo" type="range" min="0" max="100" step="0.5" value="34.00" class="w-full">
+                        <div class="flex justify-between text-[11px] text-slate-400 font-medium">
+                            <span>0 € (Sin ingreso)</span>
+                            <span class="text-brand-700 font-semibold">34,00 € (Media real)</span>
+                            <span>70 €</span>
+                            <span>100 €</span>
+                        </div>
+                    </div>
+
+                    <!-- Control 4: Ajuste Gasto Eléctrico Mensual -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <label for="input-luz" class="text-sm font-semibold text-slate-700">Previsión luz mensual (Iberdrola)</label>
+                                <p class="text-[11px] text-slate-500">Media 4 recibos: 20,35 € (16,75 / 17,87 / 27,15 / 19,61 €)</p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <input id="input-luz" type="number" min="15" max="60" step="0.05" value="20.35" class="w-20 text-right font-semibold text-slate-800 bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                <span class="text-xs font-semibold text-slate-500">€/mes</span>
+                            </div>
+                        </div>
+                        <input id="slider-luz" type="range" min="15" max="60" step="0.05" value="20.35" class="w-full">
+                        <div class="flex justify-between text-[11px] text-slate-400 font-medium">
+                            <span>15 €</span>
+                            <span class="text-brand-700 font-semibold">20,35 € (Media)</span>
+                            <span>35 €</span>
+                            <span>60 €</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Resultados Dinámicos y Gráficos -->
+                <div class="lg:col-span-7 space-y-6">
+                    
+                    <!-- Semáforo y Cifras Instantáneas -->
+                    <div id="viability-card" class="bg-white rounded-2xl p-6 shadow-sm border-2 border-emerald-500/40 transition-colors">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-slate-100">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Resultado del Escenario Simulado</span>
+                                <h3 id="viability-title" class="text-xl font-extrabold text-emerald-700 mt-0.5 flex items-center gap-2">
+                                    <span id="viability-dot" class="w-3.5 h-3.5 rounded-full bg-emerald-500 inline-block"></span>
+                                    Superávit Saludable
+                                </h3>
+                            </div>
+                            <div class="text-left sm:text-right">
+                                <span class="text-xs text-slate-500 block">Balance Mensual / Anual</span>
+                                <span id="sim-balance-mes" class="text-2xl font-extrabold text-emerald-700 tabular-nums">+49,65 €/mes</span>
+                                <span id="sim-balance-anio" class="text-xs font-semibold text-slate-500 block tabular-nums">(+595,80 €/año)</span>
+                            </div>
+                        </div>
+
+                        <!-- Desglose numérico rápido -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-4">
+                            <div class="bg-slate-50 p-3 rounded-xl">
+                                <span class="text-[11px] font-semibold text-slate-500 block">Ingresos Totales</span>
+                                <span id="sim-ingresos-totales" class="text-lg font-extrabold text-slate-900 tabular-nums">554,00 €</span>
+                                <span id="sim-ingresos-detalle" class="text-[11px] text-slate-500 block">520 € cuotas + 34,00 €</span>
+                            </div>
+                            <div class="bg-slate-50 p-3 rounded-xl">
+                                <span class="text-[11px] font-semibold text-slate-500 block">Gastos Totales</span>
+                                <span id="sim-gastos-totales" class="text-lg font-extrabold text-rose-700 tabular-nums">504,35 €</span>
+                                <span id="sim-gastos-detalle" class="text-[11px] text-slate-500 block">484 € fijos + 20,35 € luz</span>
+                            </div>
+                            <div class="bg-brand-50/80 p-3 rounded-xl border border-brand-100">
+                                <span class="text-[11px] font-semibold text-brand-700 block">Mínimo Cubrir Gastos</span>
+                                <span id="sim-min-socios" class="text-lg font-extrabold text-brand-900 tabular-nums">12 socios/as</span>
+                                <span id="sim-min-altas" class="text-[11px] text-brand-700 block">Viable con base de 13</span>
+                            </div>
+                            <div class="bg-brand-50/80 p-3 rounded-xl border border-brand-100">
+                                <span class="text-[11px] font-semibold text-brand-700 block">Mantener Ingreso Actual</span>
+                                <span id="sim-margen-socios" class="text-lg font-extrabold text-brand-900 tabular-nums">15 socios/as</span>
+                                <span id="sim-margen-altas" class="text-[11px] text-brand-700 block">+2 altas s/ base de 13</span>
+                            </div>
+                        </div>
+
+                        <p id="viability-advice" class="text-xs sm:text-sm text-slate-600 bg-slate-50 p-3.5 rounded-xl border border-slate-200/60">
+                            Con los <strong>13 socios/as actuales</strong> pagando <strong>40,00 €/mes</strong> y la aportación del Grupo de Consumo (<strong>34,00 €/mes</strong>), la asociación cubre sus <strong>504,35 €/mes</strong> de gastos fijos y genera un excedente de <strong>+49,65 €/mes</strong>.
+                        </p>
+                    </div>
+
+                    <!-- Gráficos del Simulador -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Gráfico 1: Comparativa Ingresos vs Gastos del escenario -->
+                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                            <h4 class="text-sm font-bold text-slate-800 mb-1">Equilibrio Mensual Simulado (€)</h4>
+                            <p class="text-xs text-slate-500 mb-4">Desglose de ingresos frente a gastos previstos</p>
+                            <div id="chart-sim-balance-wrap" class="relative h-56 w-full">
+                                <canvas id="chart-sim-balance"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Gráfico 2: Curva de socios necesarios por cuota -->
+                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                            <h4 class="text-sm font-bold text-slate-800 mb-1">Socios/as Necesarios por Cuota</h4>
+                            <p class="text-xs text-slate-500 mb-4">Comparativa respecto a la base actual (13 socios/as)</p>
+                            <div id="chart-sim-curve-wrap" class="relative h-56 w-full">
+                                <canvas id="chart-sim-curve"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- SECCIÓN B: EVOLUCIÓN MENSUAL Y DESGLOSE DE INGRESOS Y GASTOS        -->
+        <!-- =================================================================== -->
+        <section id="tab-evolucion" class="tab-section hidden space-y-6">
+            
+            <!-- Gráficos Históricos -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Barras Agrupadas Mensuales (5 meses) -->
+                <div class="lg:col-span-7 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Evolución Mensual de Tesorería (Ago–Dic 2026)</h2>
+                            <p class="text-xs text-slate-500">5 periodos auditados: Ago (desde día 20), Sep, Oct, Nov y Dic (hasta día 3)</p>
+                        </div>
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            Noviembre cerró en +340,23 € netos
+                        </span>
+                    </div>
+                    <div id="chart-mensual-wrap" class="relative h-72 w-full">
+                        <canvas id="chart-mensual"></canvas>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
+                        <div class="bg-slate-50 p-2 rounded-lg">
+                            <span class="font-bold text-slate-700 block">Ago (d.20)</span>
+                            <span class="text-emerald-700 font-semibold">+120,00 €</span>
+                        </div>
+                        <div class="bg-slate-50 p-2 rounded-lg">
+                            <span class="font-bold text-slate-700 block">Sep 2026</span>
+                            <span class="text-emerald-700 font-semibold">+169,63 €</span>
+                        </div>
+                        <div class="bg-slate-50 p-2 rounded-lg">
+                            <span class="font-bold text-slate-700 block">Oct 2026</span>
+                            <span class="text-rose-700 font-semibold">-38,49 €</span>
+                        </div>
+                        <div class="bg-emerald-50/70 p-2 rounded-lg border border-emerald-100">
+                            <span class="font-bold text-slate-700 block">Nov 2026</span>
+                            <span class="text-emerald-700 font-bold">+340,23 €</span>
+                        </div>
+                        <div class="bg-slate-50 p-2 rounded-lg col-span-2 sm:col-span-1">
+                            <span class="font-bold text-slate-700 block">Dic (h.3)</span>
+                            <span class="text-rose-700 font-semibold">-22,61 €</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Distribución del Gasto -->
+                <div class="lg:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Estructura del Gasto (1.941,38 €)</h2>
+                        <p class="text-xs text-slate-500 mb-4">Peso porcentual de cada partida en los 9 cargos acumulados</p>
+                    </div>
+                    <div id="chart-gastos-dist-wrap" class="relative h-56 w-full">
+                        <canvas id="chart-gastos-dist"></canvas>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs">
+                        <div class="flex justify-between">
+                            <span class="text-slate-600 font-medium">Alquiler del local (4 × 408,00 €)</span>
+                            <span class="font-bold text-slate-900 tabular-nums">1.632,00 € (84,1 %)</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-600 font-medium">Retenciones IRPF Mod. 115 (1 cargo)</span>
+                            <span class="font-bold text-slate-900 tabular-nums">228,00 € (11,7 %)</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-600 font-medium">Electricidad Iberdrola (4 recibos)</span>
+                            <span class="font-bold text-slate-900 tabular-nums">81,38 € (4,2 %)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla Comparativa Interactiva de Escenarios de Cuota -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Tabla Comparativa de Escenarios de Cuota Unificada</h2>
+                        <p class="text-xs text-slate-500">Cálculo sobre la base actualizada de <strong>13 socios/as activos</strong> (media ingresos cuotas Sep–Nov: 593,71 €/mes) · Haz clic en una fila para cargarla en el simulador</p>
+                    </div>
+                    <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start sm:self-auto">
+                        <button type="button" id="btn-mode-con-consumo" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-700 text-white shadow-sm transition cursor-pointer">
+                            Con Grupo Consumo (Neto 470,35 €)
+                        </button>
+                        <button type="button" id="btn-mode-sin-consumo" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                            Sin Grupo Consumo (Neto 504,35 €)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider">
+                                <th class="py-3 px-4 rounded-tl-xl font-bold">Cuota Unificada</th>
+                                <th class="py-3 px-4 text-center font-bold">Socios/as Cubrir Gastos</th>
+                                <th class="py-3 px-4 text-center font-bold">Nuevas Altas (s/ 13)</th>
+                                <th class="py-3 px-4 text-right font-bold">Balance Cubriendo</th>
+                                <th class="py-3 px-4 text-center font-bold">Socios/as Ingreso Actual</th>
+                                <th class="py-3 px-4 text-center font-bold">Nuevas Altas (s/ 13)</th>
+                                <th class="py-3 px-4 text-right rounded-tr-xl font-bold">Balance Ingreso Actual</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scenarios-table-body" class="divide-y divide-slate-200">
+                            <!-- Rellenado dinámicamente desde JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- SECCIÓN C: EXPLORADOR DE MOVIMIENTOS BANCARIOS (48 REGISTROS)       -->
+        <!-- =================================================================== -->
+        <section id="tab-movimientos" class="tab-section hidden space-y-5">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Extracto Bancario Completo (48 Movimientos)</h2>
+                        <p class="text-xs text-slate-500">Conserva los 33 movimientos anteriores (20/08 – 16/11) e incorpora los 15 nuevos registros (18/11 – 03/12)</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 self-start md:self-auto">
+                        <button id="btn-toggle-new" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 text-xs font-bold transition cursor-pointer">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            Solo nuevos (15)
+                        </button>
+                        <button id="btn-export-movs" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                            Descargar Vista Filtrada (CSV)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Barra de Filtros -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/70">
+                    <!-- Buscador -->
+                    <div class="lg:col-span-5 relative">
+                        <input id="filter-search" type="text" placeholder="Buscar socio/a o concepto (ej. Pepa, Soledad, Alquiler...)" class="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    </div>
+
+                    <!-- Filtro Tipo -->
+                    <div class="lg:col-span-3">
+                        <select id="filter-type" class="w-full py-2 px-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="all">Todos los tipos</option>
+                            <option value="Ingreso">Solo Ingresos (+)</option>
+                            <option value="Gasto">Solo Gastos (-)</option>
+                        </select>
+                    </div>
+
+                    <!-- Filtro Mes -->
+                    <div class="lg:col-span-2">
+                        <select id="filter-month" class="w-full py-2 px-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="all">Todos los meses</option>
+                            <option value="2026-12">2026-12 (Dic)</option>
+                            <option value="2026-11">2026-11 (Nov)</option>
+                            <option value="2026-10">2026-10 (Oct)</option>
+                            <option value="2026-09">2026-09 (Sep)</option>
+                            <option value="2026-08">2026-08 (Ago)</option>
+                        </select>
+                    </div>
+
+                    <!-- Botón Limpiar -->
+                    <div class="lg:col-span-2">
+                        <button id="btn-clear-filters" type="button" class="w-full py-2 px-3 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl text-sm font-semibold text-slate-600 transition cursor-pointer">
+                            Limpiar filtros
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Resumen Dinámico del Filtro -->
+                <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 bg-brand-50/80 border border-brand-200/70 rounded-xl text-xs">
+                    <span class="font-semibold text-brand-900">Mostrando <strong id="filtered-count">48</strong> de 48 movimientos</span>
+                    <div class="flex flex-wrap gap-4 tabular-nums">
+                        <span class="text-emerald-700 font-bold">Ingresos: <span id="filtered-in">+2.510,14 €</span></span>
+                        <span class="text-rose-700 font-bold">Gastos: <span id="filtered-out">-1.941,38 €</span></span>
+                        <span class="text-slate-900 font-extrabold">Neto filtrado: <span id="filtered-net">+568,76 €</span></span>
+                    </div>
+                </div>
+
+                <!-- Tabla de Movimientos Ordenable -->
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider select-none">
+                                <th data-sort="id" class="sort-header py-3 px-4 font-bold cursor-pointer hover:bg-slate-200/70 transition">
+                                    Fecha <span class="sort-icon ml-1 text-brand-700">↓</span>
+                                </th>
+                                <th data-sort="concepto" class="sort-header py-3 px-4 font-bold cursor-pointer hover:bg-slate-200/70 transition">
+                                    Concepto y Ordenante / Beneficiario <span class="sort-icon ml-1 text-slate-400">↕</span>
+                                </th>
+                                <th data-sort="categoria" class="sort-header py-3 px-4 font-bold cursor-pointer hover:bg-slate-200/70 transition">
+                                    Categoría <span class="sort-icon ml-1 text-slate-400">↕</span>
+                                </th>
+                                <th data-sort="importe" class="sort-header py-3 px-4 text-right font-bold cursor-pointer hover:bg-slate-200/70 transition">
+                                    Importe <span class="sort-icon ml-1 text-slate-400">↕</span>
+                                </th>
+                                <th data-sort="saldo" class="sort-header py-3 px-4 text-right font-bold cursor-pointer hover:bg-slate-200/70 transition">
+                                    Saldo <span class="sort-icon ml-1 text-slate-400">↕</span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="movements-table-body" class="divide-y divide-slate-200 bg-white">
+                            <!-- Rellenado dinámicamente desde JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-400 border-t border-slate-200/70 mt-8">
+        Casa de Moralzarzal · Herramienta interactiva de transparencia y simulación financiera para Asamblea (Periodo conciliado 20/08/2026 – 03/12/2026)
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. DATASET COMPLETO DE LOS 48 MOVIMIENTOS BANCARIOS CONCILIADOS
+        // =========================================================================
+        const RAW_MOVEMENTS = [
+            {"id": 1, "fecha": "03/12/2026", "mes": "2026-12", "concepto": "Transferencia Inmediata De Enrique Monroy Garcia, Concepto Cuota Diciembre Quqiue", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 40.00, "saldo": 2583.75, "nuevo": true},
+            {"id": 2, "fecha": "03/12/2026", "mes": "2026-12", "concepto": "Transferencia De Alicia Yague Martin, Concepto Cuota Socios Javialialbaasier.", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 80.00, "saldo": 2543.75, "nuevo": true},
+            {"id": 3, "fecha": "03/12/2026", "mes": "2026-12", "concepto": "Transferencia Inmediata De Laura Beatriz Colorado Mirones, Concepto Familia Pablos Colorado", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 15.00, "saldo": 2463.75, "nuevo": true},
+            {"id": 4, "fecha": "03/12/2026", "mes": "2026-12", "concepto": "Transferencia De Rodriguez Varela Celia, Concepto Cuota Socio Casa De Moral Manuel R..", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 60.00, "saldo": 2448.75, "nuevo": true},
+            {"id": 5, "fecha": "02/12/2026", "mes": "2026-12", "concepto": "Recibo Iberdrola Clientes, S.a.u Nº Recibo 0049 3477 755 Bbgyflx Ref. Mandato 273373205000, De", "categoria": "Suministros (Electricidad - Iberdrola)", "tipo": "Gasto", "importe": -19.61, "saldo": 2388.75, "nuevo": true},
+            {"id": 6, "fecha": "02/12/2026", "mes": "2026-12", "concepto": "Transferencia A Favor De Enrique Sanchez Moral Concepto: Alquiler", "categoria": "Alquiler del local", "tipo": "Gasto", "importe": -408.00, "saldo": 2408.36, "nuevo": true},
+            {"id": 7, "fecha": "02/12/2026", "mes": "2026-12", "concepto": "Transferencia De Laura Gonzalez Carrasco, Concepto Cuota Socia.", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 40.00, "saldo": 2816.36, "nuevo": true},
+            {"id": 8, "fecha": "01/12/2026", "mes": "2026-12", "concepto": "Transferencia Inmediata De Susana Gonzalez Rueda, Concepto Maya Susana Javier", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 80.00, "saldo": 2776.36, "nuevo": true},
+            {"id": 9, "fecha": "01/12/2026", "mes": "2026-12", "concepto": "Transferencia Inmediata De Soledad Carretero Perez, Concepto Contribucion De Socio", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 10.00, "saldo": 2696.36, "nuevo": true},
+            {"id": 10, "fecha": "01/12/2026", "mes": "2026-12", "concepto": "Transferencia Inmediata De Jose Maria Pinilla Rosas, Concepto Leo Pini Y Gema", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 80.00, "saldo": 2686.36, "nuevo": true},
+            {"id": 11, "fecha": "25/11/2026", "mes": "2026-11", "concepto": "Transferencia Inmediata De Soledad Carretero Perez, Concepto Cuota Socio Soledad, Cesar Y Lorenzo", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 10.00, "saldo": 2606.36, "nuevo": true},
+            {"id": 12, "fecha": "23/11/2026", "mes": "2026-11", "concepto": "Transferencia De Maria Jose Pacheco Portela, Concepto Aportacion Pepa.", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 35.00, "saldo": 2596.36, "nuevo": true},
+            {"id": 13, "fecha": "23/11/2026", "mes": "2026-11", "concepto": "Transferencia Inmediata De Carolina Mora Diaz, Concepto Cuota Oct Nov Iago Y Nora", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 60.00, "saldo": 2561.36, "nuevo": true},
+            {"id": 14, "fecha": "18/11/2026", "mes": "2026-11", "concepto": "Transferencia Inmediata De Carolina Mora Diaz, Concepto Iago Y Nora", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 50.00, "saldo": 2501.36, "nuevo": true},
+            {"id": 15, "fecha": "18/11/2026", "mes": "2026-11", "concepto": "Transferencia Inmediata De Laura Gonzalez Carrasco, Concepto Pago Local Luna Verde 2", "categoria": "Grupo de Consumo", "tipo": "Ingreso", "importe": 9.00, "saldo": 2451.36, "nuevo": true},
+            {"id": 16, "fecha": "16/11/2026", "mes": "2026-11", "concepto": "Transferencia Inmediata De Enrique Monroy Garcia, Concepto Cuotas Quique Ago-noviembre", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 160.00, "saldo": 2442.36, "nuevo": false},
+            {"id": 17, "fecha": "10/11/2026", "mes": "2026-11", "concepto": "Transferencia Inmediata De Laura Gonzalez Carrasco, Concepto Local Grupo Consumo", "categoria": "Grupo de Consumo", "tipo": "Ingreso", "importe": 96.00, "saldo": 2282.36, "nuevo": false},
+            {"id": 18, "fecha": "03/11/2026", "mes": "2026-11", "concepto": "Transferencia De Alicia Yague Martin, Concepto Cuota Socios Javialialbaasier.", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 80.00, "saldo": 2186.36, "nuevo": false},
+            {"id": 19, "fecha": "03/11/2026", "mes": "2026-11", "concepto": "Recibo Iberdrola Clientes, S.a.u Nº Recibo 0049 3477 755 Bbgwydq Ref. Mandato 273373205000, De", "categoria": "Suministros (Electricidad - Iberdrola)", "tipo": "Gasto", "importe": -27.15, "saldo": 2106.36, "nuevo": false},
+            {"id": 20, "fecha": "03/11/2026", "mes": "2026-11", "concepto": "Transferencia De Rodriguez Varela Celia, Concepto Cuota Socio Casa De Moral Manuel R..", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 60.00, "saldo": 2133.51, "nuevo": false},
+            {"id": 21, "fecha": "03/11/2026", "mes": "2026-11", "concepto": "Transferencia De Laura Gonzalez Carrasco, Concepto Cuota Socia.", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 40.00, "saldo": 2073.51, "nuevo": false},
+            {"id": 22, "fecha": "02/11/2026", "mes": "2026-11", "concepto": "Transferencia A Favor De Enrique Sanchez Moral Concepto: Alquiler", "categoria": "Alquiler del local", "tipo": "Gasto", "importe": -408.00, "saldo": 2033.51, "nuevo": false},
+            {"id": 23, "fecha": "02/11/2026", "mes": "2026-11", "concepto": "Transferencia Inmediata De Susana Gonzalez Rueda, Concepto Maya Susana Javier", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 95.38, "saldo": 2441.51, "nuevo": false},
+            {"id": 24, "fecha": "02/11/2026", "mes": "2026-11", "concepto": "Transferencia Inmediata De Jose Maria Pinilla Rosas, Concepto Leo Pini Y Gema", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 80.00, "saldo": 2346.13, "nuevo": false},
+            {"id": 25, "fecha": "26/10/2026", "mes": "2026-10", "concepto": "Transferencia Inmediata De Carolina Mora Diaz, Concepto Iago Nora", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 50.00, "saldo": 2266.13, "nuevo": false},
+            {"id": 26, "fecha": "26/10/2026", "mes": "2026-10", "concepto": "2026irpf. E Is. Ret. Inm. Urbanos.", "categoria": "Impuestos / Retenciones (Mod. 115 IRPF)", "tipo": "Gasto", "importe": -228.00, "saldo": 2216.13, "nuevo": false},
+            {"id": 27, "fecha": "07/10/2026", "mes": "2026-10", "concepto": "Transferencia Inmediata De Isabel Gomez Ferrer, Concepto Septiembre Y Octubre", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 60.00, "saldo": 2444.13, "nuevo": false},
+            {"id": 28, "fecha": "06/10/2026", "mes": "2026-10", "concepto": "Transferencia De Rodriguez Varela Celia, Concepto Cuota Socio Casa De Moral Manuel R..", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 60.00, "saldo": 2384.13, "nuevo": false},
+            {"id": 29, "fecha": "05/10/2026", "mes": "2026-10", "concepto": "Transferencia De Alicia Yague Martin, Concepto Cuota Socios Javialialbaasier.", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 80.00, "saldo": 2324.13, "nuevo": false},
+            {"id": 30, "fecha": "05/10/2026", "mes": "2026-10", "concepto": "Transferencia De Gabriel Caro Villa, Concepto Cuota Gabi Y Rox.", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 80.00, "saldo": 2244.13, "nuevo": false},
+            {"id": 31, "fecha": "02/10/2026", "mes": "2026-10", "concepto": "Transferencia Inmediata De Angela Arredondo Conchillo, Concepto Angela Arredondo Casa De Moral", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 70.00, "saldo": 2164.13, "nuevo": false},
+            {"id": 32, "fecha": "02/10/2026", "mes": "2026-10", "concepto": "Recibo Iberdrola Clientes, S.a.u Nº Recibo 0049 3477 755 Bbgvmjg Ref. Mandato 273373205000, De", "categoria": "Suministros (Electricidad - Iberdrola)", "tipo": "Gasto", "importe": -17.87, "saldo": 2094.13, "nuevo": false},
+            {"id": 33, "fecha": "02/10/2026", "mes": "2026-10", "concepto": "Transferencia A Favor De Enrique Sanchez Moral Concepto: Alquiler", "categoria": "Alquiler del local", "tipo": "Gasto", "importe": -408.00, "saldo": 2112.00, "nuevo": false},
+            {"id": 34, "fecha": "02/10/2026", "mes": "2026-10", "concepto": "Transferencia De Laura Gonzalez Carrasco, Concepto Cuota Socia.", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 40.00, "saldo": 2520.00, "nuevo": false},
+            {"id": 35, "fecha": "01/10/2026", "mes": "2026-10", "concepto": "Transferencia Inmediata De Susana Gonzalez Rueda, Concepto Maya Susana Javier", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 95.38, "saldo": 2480.00, "nuevo": false},
+            {"id": 36, "fecha": "01/10/2026", "mes": "2026-10", "concepto": "Transferencia Inmediata De Jose Maria Pinilla Rosas, Concepto Leo Pini Y Gema", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 80.00, "saldo": 2384.62, "nuevo": false},
+            {"id": 37, "fecha": "28/09/2026", "mes": "2026-09", "concepto": "Transferencia De Rodriguez Varela Celia, Concepto Cuota Socio Casa De Moral Manuel R..", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 40.00, "saldo": 2304.62, "nuevo": false},
+            {"id": 38, "fecha": "21/09/2026", "mes": "2026-09", "concepto": "Transferencia Inmediata De Carolina Mora Diaz, Concepto Iago Y Nora", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 80.00, "saldo": 2264.62, "nuevo": false},
+            {"id": 39, "fecha": "03/09/2026", "mes": "2026-09", "concepto": "Transferencia De Alicia Yague Martin, Concepto Cuota Socios Javialialbaasier.", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 80.00, "saldo": 2184.62, "nuevo": false},
+            {"id": 40, "fecha": "03/09/2026", "mes": "2026-09", "concepto": "Transferencia De Gabriel Caro Villa, Concepto Cuota Gabi Y Rox.", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 80.00, "saldo": 2104.62, "nuevo": false},
+            {"id": 41, "fecha": "02/09/2026", "mes": "2026-09", "concepto": "Recibo Iberdrola Clientes, S.a.u Nº Recibo 0049 3477 755 Bbgthgh Ref. Mandato 273373205000, De", "categoria": "Suministros (Electricidad - Iberdrola)", "tipo": "Gasto", "importe": -16.75, "saldo": 2024.62, "nuevo": false},
+            {"id": 42, "fecha": "02/09/2026", "mes": "2026-09", "concepto": "Transferencia De Laura Gonzalez Carrasco, Concepto Cuota Socia.", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 40.00, "saldo": 2041.37, "nuevo": false},
+            {"id": 43, "fecha": "02/09/2026", "mes": "2026-09", "concepto": "Transferencia A Favor De Enrique Sanchez Moral Concepto: Alquiler", "categoria": "Alquiler del local", "tipo": "Gasto", "importe": -408.00, "saldo": 2001.37, "nuevo": false},
+            {"id": 44, "fecha": "01/09/2026", "mes": "2026-09", "concepto": "Transferencia Inmediata De Laura Gonzalez Carrasco, Concepto Jun Jul Agos", "categoria": "Grupo de Consumo", "tipo": "Ingreso", "importe": 99.00, "saldo": 2409.37, "nuevo": false},
+            {"id": 45, "fecha": "01/09/2026", "mes": "2026-09", "concepto": "Transferencia Inmediata De Susana Gonzalez Rueda, Concepto Maya Susana Javier", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 95.38, "saldo": 2310.37, "nuevo": false},
+            {"id": 46, "fecha": "01/09/2026", "mes": "2026-09", "concepto": "Transferencia Inmediata De Jose Maria Pinilla Rosas, Concepto Leo Pini Y Gema", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 80.00, "saldo": 2214.99, "nuevo": false},
+            {"id": 47, "fecha": "27/08/2026", "mes": "2026-08", "concepto": "Transferencia De Rodriguez Varela Celia, Concepto Cuota Socio Casa De Moral Manuel R..", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 40.00, "saldo": 2134.99, "nuevo": false},
+            {"id": 48, "fecha": "20/08/2026", "mes": "2026-08", "concepto": "Transferencia Inmediata De Carolina Mora Diaz, Concepto Iago Y Nora", "categoria": "Cuotas de socios/as", "tipo": "Ingreso", "importe": 80.00, "saldo": 2094.99, "nuevo": false}
+        ];
+
+        // Constantes financieras actualizadas
+        const BASE_SOCIOS = 13;
+        const GASTO_ALQUILER = 408.00;
+        const GASTO_IRPF_PRORRATEO = 76.00;
+        const MEDIA_CUOTAS_ACTUAL = 593.71; // (1.781,14 € / 3 meses completos Sep-Nov)
+        const CUOTA_LEVELS = [45, 40, 35, 30, 25];
+
+        // Estado de la aplicación
+        const state = {
+            cuota: 40,
+            socios: 13,
+            consumoImporte: 34.00,
+            luzImporte: 20.35,
+            tableModeConConsumo: true,
+            onlyNew: false,
+            sortField: 'id', // Preserva el orden cronológico inverso exacto del extracto
+            sortAsc: true,
+            filteredMovements: [...RAW_MOVEMENTS]
+        };
+
+        // Instancias de Chart.js
+        let chartSimBalance = null;
+        let chartSimCurve = null;
+        let chartMensual = null;
+        let chartGastosDist = null;
+
+        // =========================================================================
+        // 2. UTILIDADES DE FORMATO Y NOTIFICACIONES
+        // =========================================================================
+        function formatEuro(val, showSign = false) {
+            const absFormatted = Math.abs(val).toLocaleString('es-ES', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            if (showSign) {
+                return (val >= 0 ? '+' : '-') + absFormatted + ' €';
+            }
+            return (val < 0 ? '-' : '') + absFormatted + ' €';
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-notification');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = msg;
+            toast.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            });
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-4', 'opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 3000);
+        }
+
+        // =========================================================================
+        // 3. LÓGICA DEL SIMULADOR (WHAT-IF)
+        // =========================================================================
+        function calculateSimulation() {
+            const ingresoCuotas = state.cuota * state.socios;
+            const ingresoConsumo = state.consumoImporte;
+            const ingresosTotales = ingresoCuotas + ingresoConsumo;
+
+            const gastosFijosSinLuz = GASTO_ALQUILER + GASTO_IRPF_PRORRATEO; // 484.00 €
+            const gastosTotales = gastosFijosSinLuz + state.luzImporte;
+            const balanceMensual = ingresosTotales - gastosTotales;
+            const balanceAnual = balanceMensual * 12;
+
+            // Neto a cubrir con cuotas
+            const netoACubrirGastos = Math.max(0, gastosTotales - ingresoConsumo);
+            const minSociosGastos = Math.ceil(netoACubrirGastos / state.cuota);
+            const altasMinGastos = minSociosGastos - BASE_SOCIOS;
+
+            // Socios para mantener el ingreso actual de cuotas (593,71 €/mes)
+            const sociosIngresoActual = Math.ceil(MEDIA_CUOTAS_ACTUAL / state.cuota);
+            const altasIngresoActual = sociosIngresoActual - BASE_SOCIOS;
+
+            // Actualizar badge de altas
+            const diffBase = state.socios - BASE_SOCIOS;
+            const badgeAltas = document.getElementById('badge-altas');
+            if (diffBase > 0) {
+                badgeAltas.textContent = `+${diffBase} altas nuevas`;
+                badgeAltas.className = 'ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+            } else if (diffBase === 0) {
+                badgeAltas.textContent = 'Base actual (0 altas)';
+                badgeAltas.className = 'ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-800';
+            } else {
+                badgeAltas.textContent = `${diffBase} bajas s/ base`;
+                badgeAltas.className = 'ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800';
+            }
+
+            // Actualizar cifras
+            document.getElementById('sim-ingresos-totales').textContent = formatEuro(ingresosTotales);
+            document.getElementById('sim-ingresos-detalle').textContent = `${ingresoCuotas.toFixed(0)} € cuotas + ${ingresoConsumo.toFixed(2).replace('.', ',')} €`;
+            document.getElementById('sim-gastos-totales').textContent = formatEuro(gastosTotales);
+            document.getElementById('sim-gastos-detalle').textContent = `484 € fijos + ${state.luzImporte.toFixed(2).replace('.', ',')} € luz`;
+
+            const elBalanceMes = document.getElementById('sim-balance-mes');
+            const elBalanceAnio = document.getElementById('sim-balance-anio');
+            elBalanceMes.textContent = formatEuro(balanceMensual, true) + '/mes';
+            elBalanceAnio.textContent = `(${formatEuro(balanceAnual, true)}/año)`;
+
+            document.getElementById('sim-min-socios').textContent = `${minSociosGastos} socios/as`;
+            document.getElementById('sim-min-altas').textContent = altasMinGastos > 0
+                ? `+${altasMinGastos} alta${altasMinGastos > 1 ? 's' : ''} s/ base de 13`
+                : 'Viable con base de 13';
+
+            document.getElementById('sim-margen-socios').textContent = `${sociosIngresoActual} socios/as`;
+            document.getElementById('sim-margen-altas').textContent = altasIngresoActual > 0
+                ? `+${altasIngresoActual} alta${altasIngresoActual > 1 ? 's' : ''} s/ base de 13`
+                : 'Viable con base de 13';
+
+            // Actualizar Semáforo Visual
+            const card = document.getElementById('viability-card');
+            const title = document.getElementById('viability-title');
+            const advice = document.getElementById('viability-advice');
+
+            if (balanceMensual < 0) {
+                card.className = 'bg-white rounded-2xl p-6 shadow-sm border-2 border-rose-500/50 transition-colors';
+                title.className = 'text-xl font-extrabold text-rose-700 mt-0.5 flex items-center gap-2';
+                title.innerHTML = `<span class="w-3.5 h-3.5 rounded-full bg-rose-500 inline-block"></span> Déficit Operativo`;
+                elBalanceMes.className = 'text-2xl font-extrabold text-rose-700 tabular-nums';
+                advice.innerHTML = `Con <strong>${state.socios} socios/as</strong> a <strong>${state.cuota} €/mes</strong> faltan <strong>${formatEuro(Math.abs(balanceMensual))}</strong> cada mes para cubrir gastos. Necesitas al menos <strong>${minSociosGastos} socios/as</strong> (${altasMinGastos > 0 ? '+' + altasMinGastos + ' altas' : 'base actual'}) o fijar una cuota mínima de <strong>${Math.ceil(netoACubrirGastos / state.socios)} €/mes</strong>.`;
+            } else if (balanceMensual < 30) {
+                card.className = 'bg-white rounded-2xl p-6 shadow-sm border-2 border-amber-400/60 transition-colors';
+                title.className = 'text-xl font-extrabold text-amber-700 mt-0.5 flex items-center gap-2';
+                title.innerHTML = `<span class="w-3.5 h-3.5 rounded-full bg-amber-500 inline-block"></span> Equilibrio Ajustado`;
+                elBalanceMes.className = 'text-2xl font-extrabold text-amber-700 tabular-nums';
+                advice.innerHTML = `Los gastos fijos (<strong>${formatEuro(gastosTotales)}</strong>) quedan cubiertos, pero el margen mensual (<strong>${formatEuro(balanceMensual, true)}</strong>) es ajustado ante imprevistos. Alcanzar <strong>${sociosIngresoActual} socios/as</strong> mantendría el nivel actual de ingresos por cuotas (593,71 €/mes).`;
+            } else {
+                card.className = 'bg-white rounded-2xl p-6 shadow-sm border-2 border-emerald-500/50 transition-colors';
+                title.className = 'text-xl font-extrabold text-emerald-700 mt-0.5 flex items-center gap-2';
+                title.innerHTML = `<span class="w-3.5 h-3.5 rounded-full bg-emerald-500 inline-block"></span> Superávit Saludable`;
+                elBalanceMes.className = 'text-2xl font-extrabold text-emerald-700 tabular-nums';
+                advice.innerHTML = `Con <strong>${state.socios} socios/as</strong> pagando <strong>${state.cuota},00 €/mes</strong> y <strong>${formatEuro(ingresoConsumo)}/mes</strong> del Grupo de Consumo, la asociación cubre todos sus gastos y genera un superávit de <strong>${formatEuro(balanceMensual, true)}/mes</strong> para actividades y fondo de reserva.`;
+            }
+
+            updateSimulatorCharts(ingresoCuotas, ingresoConsumo, gastosTotales);
+        }
+
+        function updateSimulatorCharts(ingresoCuotas, ingresoConsumo, gastosTotales) {
+            if (!chartSimBalance || !chartSimCurve) return;
+
+            chartSimBalance.data.datasets[0].data = [ingresoCuotas, 0];
+            chartSimBalance.data.datasets[1].data = [ingresoConsumo, 0];
+            chartSimBalance.data.datasets[2].data = [0, gastosTotales];
+            chartSimBalance.update();
+
+            const dataCubrir = CUOTA_LEVELS.map(c => Math.ceil(Math.max(0, gastosTotales - ingresoConsumo) / c));
+            const dataMantener = CUOTA_LEVELS.map(c => Math.ceil(MEDIA_CUOTAS_ACTUAL / c));
+
+            chartSimCurve.data.datasets[0].data = dataCubrir;
+            chartSimCurve.data.datasets[1].data = dataMantener;
+            chartSimCurve.update();
+        }
+
+        // =========================================================================
+        // 4. TABLA DE ESCENARIOS EN SECCIÓN B
+        // =========================================================================
+        function renderScenariosTable() {
+            const tbody = document.getElementById('scenarios-table-body');
+            const ingresoConsumo = state.tableModeConConsumo ? 34.00 : 0;
+            const gastoBase = 504.35;
+            const netoCubrir = gastoBase - ingresoConsumo; // 470.35 o 504.35
+
+            tbody.innerHTML = CUOTA_LEVELS.map(cuota => {
+                const socCubrir = Math.ceil(netoCubrir / cuota);
+                const altasCubrir = Math.max(0, socCubrir - BASE_SOCIOS);
+                const balCubrir = (socCubrir * cuota + ingresoConsumo) - gastoBase;
+
+                const socMantener = Math.ceil(MEDIA_CUOTAS_ACTUAL / cuota);
+                const altasMantener = Math.max(0, socMantener - BASE_SOCIOS);
+                const balMantener = (socMantener * cuota + ingresoConsumo) - gastoBase;
+
+                const isHighlighted = cuota === 40 || cuota === 35;
+
+                return `
+                    <tr data-apply-cuota="${cuota}" data-apply-socios="${socCubrir}" class="hover:bg-brand-50/70 transition cursor-pointer ${isHighlighted ? 'bg-brand-50/35 font-medium' : ''}" title="Clic para cargar ${cuota} €/mes en el simulador">
+                        <td class="py-3.5 px-4 font-bold text-slate-900">
+                            ${cuota},00 €/mes
+                            ${cuota === 40 ? '<span class="ml-2 px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-brand-700 text-white">Viable hoy</span>' : ''}
+                            ${cuota === 35 ? '<span class="ml-2 px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-emerald-600 text-white">+1 alta</span>' : ''}
+                        </td>
+                        <td class="py-3.5 px-4 text-center font-semibold text-slate-800">${socCubrir} personas</td>
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${altasCubrir === 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}">
+                                ${altasCubrir === 0 ? '0 altas' : '+' + altasCubrir + (altasCubrir === 1 ? ' alta' : ' altas')}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-semibold text-emerald-700 tabular-nums">${formatEuro(balCubrir, true)}/mes</td>
+                        <td class="py-3.5 px-4 text-center font-semibold text-slate-800">${socMantener} personas</td>
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-100 text-brand-800">+${altasMantener} ${altasMantener === 1 ? 'alta' : 'altas'}</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-semibold text-emerald-700 tabular-nums">${formatEuro(balMantener, true)}/mes</td>
+                    </tr>
+                `;
+            }).join('');
+
+            tbody.querySelectorAll('tr').forEach(row => {
+                row.addEventListener('click', () => {
+                    const c = parseInt(row.dataset.applyCuota, 10);
+                    const s = Math.max(BASE_SOCIOS, parseInt(row.dataset.applySocios, 10));
+                    const consumoVal = state.tableModeConConsumo ? 34.00 : 0;
+
+                    state.cuota = c;
+                    state.socios = s;
+                    state.consumoImporte = consumoVal;
+
+                    document.getElementById('input-cuota').value = c;
+                    document.getElementById('slider-cuota').value = c;
+                    document.getElementById('input-socios').value = s;
+                    document.getElementById('slider-socios').value = s;
+                    document.getElementById('input-consumo').value = consumoVal.toFixed(2);
+                    document.getElementById('slider-consumo').value = consumoVal;
+
+                    calculateSimulation();
+                    switchTab('simulador');
+                    showToast(`Escenario de ${c} €/mes con ${s} socios/as cargado en el simulador`);
+                });
+            });
+        }
+
+        // =========================================================================
+        // 5. EXPLORADOR DE MOVIMIENTOS BANCARIOS (SECCIÓN C)
+        // =========================================================================
+        function applyMovementFilters() {
+            const search = document.getElementById('filter-search').value.trim().toLowerCase();
+            const type = document.getElementById('filter-type').value;
+            const month = document.getElementById('filter-month').value;
+
+            let filtered = RAW_MOVEMENTS.filter(m => {
+                const matchesSearch = !search ||
+                    m.concepto.toLowerCase().includes(search) ||
+                    m.categoria.toLowerCase().includes(search) ||
+                    m.fecha.includes(search);
+                const matchesType = type === 'all' || m.tipo === type;
+                const matchesMonth = month === 'all' || m.mes === month;
+                const matchesNew = !state.onlyNew || m.nuevo === true;
+                return matchesSearch && matchesType && matchesMonth && matchesNew;
+            });
+
+            filtered.sort((a, b) => {
+                let comp = 0;
+                if (state.sortField === 'id') {
+                    comp = a.id - b.id;
+                } else if (state.sortField === 'concepto') {
+                    comp = a.concepto.localeCompare(b.concepto, 'es');
+                } else if (state.sortField === 'categoria') {
+                    comp = a.categoria.localeCompare(b.categoria, 'es');
+                } else if (state.sortField === 'importe') {
+                    comp = a.importe - b.importe;
+                } else if (state.sortField === 'saldo') {
+                    comp = a.saldo - b.saldo;
+                }
+                return state.sortAsc ? comp : -comp;
+            });
+
+            state.filteredMovements = filtered;
+            renderMovementsTable();
+        }
+
+        function renderMovementsTable() {
+            const tbody = document.getElementById('movements-table-body');
+            let sumIn = 0;
+            let sumOut = 0;
+
+            state.filteredMovements.forEach(m => {
+                if (m.importe > 0) sumIn += m.importe;
+                else sumOut += m.importe;
+            });
+
+            document.getElementById('filtered-count').textContent = state.filteredMovements.length;
+            document.getElementById('filtered-in').textContent = formatEuro(sumIn, true);
+            document.getElementById('filtered-out').textContent = formatEuro(sumOut, false);
+            document.getElementById('filtered-net').textContent = formatEuro(sumIn + sumOut, true);
+
+            if (state.filteredMovements.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-8 px-4 text-center text-slate-500 text-sm">
+                            No se han encontrado movimientos con los filtros seleccionados.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = state.filteredMovements.map(m => {
+                const isIngreso = m.importe > 0;
+                const badgeColors = {
+                    'Cuotas de socios/as': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                    'Grupo de Consumo': 'bg-teal-50 text-teal-700 border-teal-200',
+                    'Alquiler del local': 'bg-rose-50 text-rose-700 border-rose-200',
+                    'Impuestos / Retenciones (Mod. 115 IRPF)': 'bg-amber-50 text-amber-800 border-amber-200',
+                    'Suministros (Electricidad - Iberdrola)': 'bg-sky-50 text-sky-700 border-sky-200'
+                };
+                const badgeClass = badgeColors[m.categoria] || 'bg-slate-100 text-slate-700 border-slate-200';
+                const newBadge = m.nuevo
+                    ? '<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-800 border border-emerald-300">Nuevo</span>'
+                    : '';
+
+                return `
+                    <tr class="hover:bg-slate-50/90 transition ${m.nuevo ? 'bg-emerald-50/20' : ''}">
+                        <td class="py-3 px-4 whitespace-nowrap font-medium text-slate-600 tabular-nums">
+                            ${m.fecha}${newBadge}
+                        </td>
+                        <td class="py-3 px-4 text-slate-800">${m.concepto}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badgeClass}">
+                                ${m.categoria}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap text-right font-bold tabular-nums ${isIngreso ? 'text-emerald-700' : 'text-rose-700'}">
+                            ${formatEuro(m.importe, true)}
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap text-right font-semibold text-slate-700 tabular-nums">
+                            ${formatEuro(m.saldo)}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 6. INICIALIZACIÓN DE GRÁFICOS (CHART.JS CON FALLBACK SEGURO)
+        // =========================================================================
+        function initCharts() {
+            if (window._chartLoadError || typeof Chart === 'undefined') {
+                ['chart-sim-balance-wrap', 'chart-sim-curve-wrap', 'chart-mensual-wrap', 'chart-gastos-dist-wrap'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.innerHTML = '<div class="h-full flex items-center justify-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300 p-4 text-center">Visualización gráfica no disponible sin conexión al CDN. Consulta los valores numéricos exactos en las tablas y tarjetas.</div>';
+                    }
+                });
+                return;
+            }
+
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            Chart.defaults.color = '#475569';
+
+            // Gráfico Simulador 1: Equilibrio Mensual
+            const ctxSimBal = document.getElementById('chart-sim-balance').getContext('2d');
+            chartSimBalance = new Chart(ctxSimBal, {
+                type: 'bar',
+                data: {
+                    labels: ['Ingresos Previstos', 'Gastos Previstos'],
+                    datasets: [
+                        {
+                            label: 'Cuotas Socios/as',
+                            data: [520, 0],
+                            backgroundColor: '#065f46',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Grupo Consumo',
+                            data: [34.00, 0],
+                            backgroundColor: '#10b981',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Gastos Fijos + Luz',
+                            data: [0, 504.35],
+                            backgroundColor: '#e11d48',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true, grid: { display: false } },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            ticks: { callback: v => v + ' €' }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => `${ctx.dataset.label}: ${formatEuro(ctx.parsed.y)}`
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Gráfico Simulador 2: Curva de socios por cuota
+            const ctxSimCurve = document.getElementById('chart-sim-curve').getContext('2d');
+            chartSimCurve = new Chart(ctxSimCurve, {
+                type: 'bar',
+                data: {
+                    labels: CUOTA_LEVELS.map(c => c + ' €/mes'),
+                    datasets: [
+                        {
+                            label: 'Cubrir gastos (470,35 €)',
+                            data: [11, 12, 14, 16, 19],
+                            backgroundColor: '#16a34a',
+                            borderRadius: 5
+                        },
+                        {
+                            label: 'Mantener ingreso actual (593,71 €)',
+                            data: [14, 15, 17, 20, 24],
+                            backgroundColor: '#065f46',
+                            borderRadius: 5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: 26,
+                            ticks: { stepSize: 5, callback: v => v + ' pers.' }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y} socios/as`
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Gráfico Sección B1: Evolución Mensual (5 periodos)
+            const ctxMensual = document.getElementById('chart-mensual').getContext('2d');
+            chartMensual = new Chart(ctxMensual, {
+                type: 'bar',
+                data: {
+                    labels: ['Ago (d.20)', 'Sep 2026', 'Oct 2026', 'Nov 2026', 'Dic (h.3)'],
+                    datasets: [
+                        {
+                            label: 'Ingresos (€)',
+                            data: [120.00, 594.38, 615.38, 775.38, 405.00],
+                            backgroundColor: '#065f46',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Gastos (€)',
+                            data: [0.00, 424.75, 653.87, 435.15, 427.61],
+                            backgroundColor: '#e11d48',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Flujo Neto (€)',
+                            data: [120.00, 169.63, -38.49, 340.23, -22.61],
+                            backgroundColor: '#10b981',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: {
+                            ticks: { callback: v => v + ' €' }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12 } },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => `${ctx.dataset.label}: ${formatEuro(ctx.parsed.y)}`
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Gráfico Sección B2: Distribución de Gastos (Doughnut)
+            const ctxGastos = document.getElementById('chart-gastos-dist').getContext('2d');
+            chartGastosDist = new Chart(ctxGastos, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Alquiler Local (84,1%)', 'Retenciones IRPF Mod. 115 (11,7%)', 'Electricidad Iberdrola (4,2%)'],
+                    datasets: [{
+                        data: [1632.00, 228.00, 81.38],
+                        backgroundColor: ['#065f46', '#f59e0b', '#0ea5e9'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => `${ctx.label}: ${formatEuro(ctx.parsed)}`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 7. EXPORTACIÓN A CSV (COMPATIBLE CON EXCEL EN ESPAÑOL)
+        // =========================================================================
+        function downloadCSV(filename, rows) {
+            const csvContent = '\uFEFF' + rows.map(r =>
+                r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(';')
+            ).join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportSimulationCSV() {
+            const ingresoConsumo = state.consumoImporte;
+            const gastosTotales = GASTO_ALQUILER + GASTO_IRPF_PRORRATEO + state.luzImporte;
+            const rows = [
+                ['INFORME DE SIMULACION DE CUOTAS - CASA DE MORALZARZAL (ACTUALIZADO 03/12/2026)'],
+                ['Fecha simulacion', new Date().toLocaleDateString('es-ES')],
+                ['Base titulares activos actual', BASE_SOCIOS],
+                ['Aportacion Grupo Consumo (EUR/mes)', ingresoConsumo.toFixed(2).replace('.', ',')],
+                ['Prevision gasto electrico (EUR/mes)', state.luzImporte.toFixed(2).replace('.', ',')],
+                ['Gasto fijo mensual total (EUR/mes)', gastosTotales.toFixed(2).replace('.', ',')],
+                [],
+                ['Escenario Seleccionado', 'Cuota (EUR/mes)', 'Socios Activos', 'Nuevas Altas', 'Ingresos Totales (EUR)', 'Gastos Totales (EUR)', 'Balance Mensual (EUR)'],
+                [
+                    'Simulacion actual',
+                    state.cuota,
+                    state.socios,
+                    state.socios - BASE_SOCIOS,
+                    (state.cuota * state.socios + ingresoConsumo).toFixed(2).replace('.', ','),
+                    gastosTotales.toFixed(2).replace('.', ','),
+                    ((state.cuota * state.socios + ingresoConsumo) - gastosTotales).toFixed(2).replace('.', ',')
+                ],
+                [],
+                ['Tabla Comparativa por Nivel de Cuota', 'Cuota (EUR/mes)', 'Socios Cubrir Gastos', 'Altas Cubrir', 'Socios Mantener Ingreso Actual', 'Altas Mantener']
+            ];
+
+            CUOTA_LEVELS.forEach(c => {
+                const sCubrir = Math.ceil(Math.max(0, gastosTotales - ingresoConsumo) / c);
+                const sMantener = Math.ceil(MEDIA_CUOTAS_ACTUAL / c);
+                rows.push([
+                    `Cuota ${c} EUR`,
+                    c,
+                    sCubrir,
+                    Math.max(0, sCubrir - BASE_SOCIOS),
+                    sMantener,
+                    Math.max(0, sMantener - BASE_SOCIOS)
+                ]);
+            });
+
+            downloadCSV('simulacion_cuotas_casa_moralzarzal_dic2026.csv', rows);
+            showToast('Simulación actualizada descargada en CSV');
+        }
+
+        function exportMovementsCSV() {
+            const rows = [
+                ['Fecha', 'Mes', 'Concepto', 'Categoria', 'Tipo', 'Importe (EUR)', 'Saldo (EUR)', 'Nuevo']
+            ];
+            state.filteredMovements.forEach(m => {
+                rows.push([
+                    m.fecha,
+                    m.mes,
+                    m.concepto,
+                    m.categoria,
+                    m.tipo,
+                    m.importe.toFixed(2).replace('.', ','),
+                    m.saldo.toFixed(2).replace('.', ','),
+                    m.nuevo ? 'Si' : 'No'
+                ]);
+            });
+            downloadCSV('movimientos_casa_moralzarzal_48.csv', rows);
+            showToast(`Descargados ${state.filteredMovements.length} movimientos en CSV`);
+        }
+
+        // =========================================================================
+        // 8. NAVEGACIÓN POR PESTAÑAS Y EVENTOS
+        // =========================================================================
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.remove('tab-inactive');
+                    btn.classList.add('tab-active');
+                } else {
+                    btn.classList.remove('tab-active');
+                    btn.classList.add('tab-inactive');
+                }
+            });
+
+            document.querySelectorAll('.tab-section').forEach(sec => {
+                if (sec.id === `tab-${tabId}`) {
+                    sec.classList.remove('hidden');
+                } else {
+                    sec.classList.add('hidden');
+                }
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            // Navegación pestañas
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+
+            // Sincronización Sliders e Inputs del Simulador
+            const sliderCuota = document.getElementById('slider-cuota');
+            const inputCuota = document.getElementById('input-cuota');
+            sliderCuota.addEventListener('input', e => {
+                state.cuota = Number(e.target.value);
+                inputCuota.value = state.cuota;
+                calculateSimulation();
+            });
+            inputCuota.addEventListener('input', e => {
+                const val = Math.min(60, Math.max(15, Number(e.target.value) || 15));
+                state.cuota = val;
+                sliderCuota.value = val;
+                calculateSimulation();
+            });
+
+            const sliderSocios = document.getElementById('slider-socios');
+            const inputSocios = document.getElementById('input-socios');
+            sliderSocios.addEventListener('input', e => {
+                state.socios = Number(e.target.value);
+                inputSocios.value = state.socios;
+                calculateSimulation();
+            });
+            inputSocios.addEventListener('input', e => {
+                const val = Math.min(30, Math.max(5, Number(e.target.value) || 5));
+                state.socios = val;
+                sliderSocios.value = val;
+                calculateSimulation();
+            });
+
+            const sliderConsumo = document.getElementById('slider-consumo');
+            const inputConsumo = document.getElementById('input-consumo');
+            sliderConsumo.addEventListener('input', e => {
+                state.consumoImporte = Number(e.target.value);
+                inputConsumo.value = state.consumoImporte.toFixed(2);
+                calculateSimulation();
+            });
+            inputConsumo.addEventListener('input', e => {
+                const val = Math.min(100, Math.max(0, Number(e.target.value) || 0));
+                state.consumoImporte = val;
+                sliderConsumo.value = val;
+                calculateSimulation();
+            });
+
+            const sliderLuz = document.getElementById('slider-luz');
+            const inputLuz = document.getElementById('input-luz');
+            sliderLuz.addEventListener('input', e => {
+                state.luzImporte = Number(e.target.value);
+                inputLuz.value = state.luzImporte.toFixed(2);
+                calculateSimulation();
+            });
+            inputLuz.addEventListener('input', e => {
+                const val = Math.min(60, Math.max(15, Number(e.target.value) || 15));
+                state.luzImporte = val;
+                sliderLuz.value = val;
+                calculateSimulation();
+            });
+
+            // Botón restaurar valores base
+            document.getElementById('btn-reset-sim').addEventListener('click', () => {
+                state.cuota = 40;
+                state.socios = 13;
+                state.consumoImporte = 34.00;
+                state.luzImporte = 20.35;
+
+                sliderCuota.value = 40;
+                inputCuota.value = 40;
+                sliderSocios.value = 13;
+                inputSocios.value = 13;
+                sliderConsumo.value = 34.00;
+                inputConsumo.value = '34.00';
+                sliderLuz.value = 20.35;
+                inputLuz.value = '20.35';
+
+                calculateSimulation();
+                showToast('Parámetros restaurados a la base actual (13 socios / 40 €)');
+            });
+
+            // Selector de modo en tabla de escenarios (Sección B)
+            const btnCon = document.getElementById('btn-mode-con-consumo');
+            const btnSin = document.getElementById('btn-mode-sin-consumo');
+            btnCon.addEventListener('click', () => {
+                state.tableModeConConsumo = true;
+                btnCon.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-700 text-white shadow-sm transition cursor-pointer';
+                btnSin.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+                renderScenariosTable();
+            });
+            btnSin.addEventListener('click', () => {
+                state.tableModeConConsumo = false;
+                btnSin.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-700 text-white shadow-sm transition cursor-pointer';
+                btnCon.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+                renderScenariosTable();
+            });
+
+            // Toggle Solo Nuevos (15) en Explorador de Movimientos
+            const btnToggleNew = document.getElementById('btn-toggle-new');
+            btnToggleNew.addEventListener('click', () => {
+                state.onlyNew = !state.onlyNew;
+                if (state.onlyNew) {
+                    btnToggleNew.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-700 text-white border border-brand-700 text-xs font-bold shadow-sm transition cursor-pointer';
+                } else {
+                    btnToggleNew.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 text-xs font-bold transition cursor-pointer';
+                }
+                applyMovementFilters();
+            });
+
+            // Filtros y ordenación del Explorador de Movimientos (Sección C)
+            document.getElementById('filter-search').addEventListener('input', applyMovementFilters);
+            document.getElementById('filter-type').addEventListener('change', applyMovementFilters);
+            document.getElementById('filter-month').addEventListener('change', applyMovementFilters);
+            document.getElementById('btn-clear-filters').addEventListener('click', () => {
+                document.getElementById('filter-search').value = '';
+                document.getElementById('filter-type').value = 'all';
+                document.getElementById('filter-month').value = 'all';
+                state.onlyNew = false;
+                btnToggleNew.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 text-xs font-bold transition cursor-pointer';
+                state.sortField = 'id';
+                state.sortAsc = true;
+                document.querySelectorAll('.sort-icon').forEach((ic, idx) => {
+                    ic.textContent = idx === 0 ? '↓' : '↕';
+                    ic.className = idx === 0 ? 'sort-icon ml-1 text-brand-700' : 'sort-icon ml-1 text-slate-400';
+                });
+                applyMovementFilters();
+            });
+
+            document.querySelectorAll('.sort-header').forEach(th => {
+                th.addEventListener('click', () => {
+                    const field = th.dataset.sort;
+                    if (state.sortField === field) {
+                        state.sortAsc = !state.sortAsc;
+                    } else {
+                        state.sortField = field;
+                        state.sortAsc = true;
+                    }
+                    document.querySelectorAll('.sort-icon').forEach(ic => {
+                        ic.textContent = '↕';
+                        ic.className = 'sort-icon ml-1 text-slate-400';
+                    });
+                    const icon = th.querySelector('.sort-icon');
+                    icon.textContent = state.sortAsc ? '↑' : '↓';
+                    icon.className = 'sort-icon ml-1 text-brand-700';
+                    applyMovementFilters();
+                });
+            });
+
+            // Botones globales de exportación e impresión
+            document.getElementById('btn-export-scenarios').addEventListener('click', exportSimulationCSV);
+            document.getElementById('btn-export-movs').addEventListener('click', exportMovementsCSV);
+            document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+            // Renderizado inicial
+            initCharts();
+            calculateSimulation();
+            renderScenariosTable();
+            applyMovementFilters();
+        });
+    </script>
+</body>
+</html>
